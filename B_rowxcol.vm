@@ -1,0 +1,144 @@
+function Matrix.compute 5
+// local 0 = i
+// local 1 = j
+// local 2 = row_ptr
+// local 3 = col_ptr
+// local 4 = result
+
+push constant 0
+pop local 0
+
+label ROW_LOOP
+push local 0
+push argument 4
+eq
+if-goto END
+
+// row_ptr
+push argument 0
+push local 0
+push argument 5
+call Math.multiply 2
+add
+pop local 2
+
+push constant 0
+pop local 1
+
+label COL_LOOP
+push local 1
+push argument 6
+eq
+if-goto NEXT_ROW
+
+// col_ptr
+push argument 1
+push local 1
+add
+pop local 3
+
+// call rowxcol
+push local 2
+push local 3
+push argument 5
+push argument 6
+call Matrix.rowxcol 4
+pop local 4
+
+// add bias
+push argument 2
+push local 0
+push argument 6
+call Math.multiply 2
+add
+push local 1
+add
+pop pointer 1
+push that 0
+
+push local 4
+add
+pop local 4
+
+// store Y
+push argument 3
+push local 0
+push argument 6
+call Math.multiply 2
+add
+push local 1
+add
+pop pointer 0
+push local 4
+pop this 0
+
+push local 1
+push constant 1
+add
+pop local 1
+
+goto COL_LOOP
+
+label NEXT_ROW
+push local 0
+push constant 1
+add
+pop local 0
+
+goto ROW_LOOP
+
+label END
+push argument 3
+return
+
+// Approach B: ROWXCOL helper + caller loops
+
+// ROWXCOL 
+// returns dot product
+function Matrix.rowxcol 2
+// local 0 = sum
+// local 1 = k
+
+push constant 0
+pop local 0
+
+push constant 0
+pop local 1
+
+label DOT_LOOP
+push local 1
+push argument 2
+eq
+if-goto DOT_END
+
+// W[i][k]
+push argument 0
+push local 1
+add
+pop pointer 0
+push this 0
+
+// X[k][j]
+push argument 1
+push local 1
+push argument 3
+call Math.multiply 2
+add
+pop pointer 1
+push that 0
+
+call Math.multiply 2
+push local 0
+add
+pop local 0
+
+push local 1
+push constant 1
+add
+pop local 1
+
+goto DOT_LOOP
+
+label DOT_END
+push local 0
+return

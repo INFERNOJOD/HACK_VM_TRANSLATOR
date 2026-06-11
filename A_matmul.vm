@@ -1,0 +1,171 @@
+// 1. MATMUL (Computes Y = W * X)
+function Matrix.matmul 5
+// local 0 = i, local 1 = j, local 2 = k, local 3 = acc
+
+push constant 0
+pop local 0   // i = 0
+
+label ROW_LOOP
+push local 0
+push argument 4   // rows_W
+eq
+if-goto END_MATMUL
+
+push constant 0
+pop local 1   // j = 0
+
+label COL_LOOP
+push local 1
+push argument 6   // cols_X
+eq
+if-goto NEXT_ROW
+
+push constant 0
+pop local 3   // acc = 0
+
+push constant 0
+pop local 2   // k = 0
+
+label INNER_LOOP
+push local 2
+push argument 5   // cols_W
+eq
+if-goto STORE
+
+// W[i][k]
+push argument 0
+push local 0
+push argument 5
+call Math.multiply 2
+add
+push local 2
+add
+pop pointer 0
+push this 0
+
+// X[k][j]
+push argument 1
+push local 2
+push argument 6
+call Math.multiply 2
+add
+push local 1
+add
+pop pointer 1
+push that 0
+
+// multiply + accumulate
+call Math.multiply 2
+push local 3
+add
+pop local 3
+
+// k++
+push local 2
+push constant 1
+add
+pop local 2
+goto INNER_LOOP
+
+label STORE
+// Store acc purely in Y (NO BIAS YET)
+push argument 3
+push local 0
+push argument 6
+call Math.multiply 2
+add
+push local 1
+add
+pop pointer 0
+push local 3
+pop this 0
+
+// j++
+push local 1
+push constant 1
+add
+pop local 1
+goto COL_LOOP
+
+label NEXT_ROW
+push local 0
+push constant 1
+add
+pop local 0
+goto ROW_LOOP
+
+label END_MATMUL
+push argument 3
+return
+
+// ==========================================
+// 2. ADD_BIAS (Computes Y = Y + B)
+// ==========================================
+function Matrix.add_bias 3
+// argument 0 = B_ptr, argument 1 = Y_ptr
+// argument 2 = rows, argument 3 = cols
+// local 0 = i, local 1 = j, local 2 = offset
+
+push constant 0
+pop local 0
+
+label BIAS_ROW
+push local 0
+push argument 2
+eq
+if-goto BIAS_END
+
+push constant 0
+pop local 1
+
+label BIAS_COL
+push local 1
+push argument 3
+eq
+if-goto BIAS_NEXT_ROW
+
+// Calculate offset = i*cols + j
+push local 0
+push argument 3
+call Math.multiply 2
+push local 1
+add
+pop local 2
+
+// Load B[i][j]
+push argument 0
+push local 2
+add
+pop pointer 1
+push that 0
+
+// Load Y[i][j]
+push argument 1
+push local 2
+add
+pop pointer 0
+push this 0
+
+// Add them: Y + B
+add
+
+// Store back into Y[i][j]
+// (pointer 0 is still pointing to Y[i][j])
+pop this 0
+
+push local 1
+push constant 1
+add
+pop local 1
+goto BIAS_COL
+
+label BIAS_NEXT_ROW
+push local 0
+push constant 1
+add
+pop local 0
+goto BIAS_ROW
+
+label BIAS_END
+push argument 1
+return
